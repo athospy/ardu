@@ -50,7 +50,7 @@ export function buildServer({ db, generate, evalSummaryPath }) {
         .describe('What the person is working toward, e.g. "learning to code and switching careers"'),
       language: z.enum(LANGUAGES).default('en').describe('Language of the quote'),
     },
-    annotations: { readOnlyHint: true, idempotentHint: false, openWorldHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, async ({ motivation, language }) => {
     let result;
     try {
@@ -87,7 +87,7 @@ export function buildServer({ db, generate, evalSummaryPath }) {
       language: z.enum(LANGUAGES).optional(),
       limit: z.number().int().min(1).max(20).default(5),
     },
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async ({ query, language, limit }) => {
     const quotes = await db.searchQuotes({ query, language, limit });
     return text(quotes.length ? quotes.map(formatQuote).join('\n') : `No quotes match "${query}".`);
@@ -100,7 +100,7 @@ export function buildServer({ db, generate, evalSummaryPath }) {
       language: z.enum(LANGUAGES).optional(),
       category: z.string().trim().max(50).optional().describe('e.g. "success", "courage", "growth"'),
     },
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async ({ language, category }) => {
     const quote = await db.randomQuote({ language, category });
     return text(quote ? formatQuote(quote) : 'No quote matches those filters.');
@@ -112,7 +112,7 @@ export function buildServer({ db, generate, evalSummaryPath }) {
       'Quote library size by language and category, how the demo generator has performed '
       + '(volume, latency, how often each similarity gate forced a retry), and the latest offline eval scores.',
     inputSchema: {},
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async () => {
     const [library, generation, evals] = await Promise.all([
       db.libraryCounts(),

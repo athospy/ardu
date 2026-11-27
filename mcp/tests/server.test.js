@@ -37,11 +37,17 @@ async function connect(deps) {
 
 const firstText = (result) => result.content[0].text;
 
-test('lists the four tools, all marked read-only', async () => {
+test('lists the four tools, all read-only with every hint set', async () => {
   const client = await connect({ db: fakeDb() });
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), ['generate_quote', 'get_stats', 'random_quote', 'search_quotes']);
-  assert.ok(tools.every((t) => t.annotations.readOnlyHint === true));
+  // Some directories reject tools unless all four hints are explicit booleans
+  const hints = ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'];
+  for (const tool of tools) {
+    for (const hint of hints) assert.equal(typeof tool.annotations[hint], 'boolean', `${tool.name}.${hint}`);
+    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.destructiveHint, false);
+  }
 });
 
 test('generate_quote returns the quote and logs numbers only (never the text)', async () => {
